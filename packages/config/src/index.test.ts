@@ -88,4 +88,14 @@ describe('config', () => {
       /ENDPOINT_FAILURE_THRESHOLD/,
     );
   });
+
+  it('rejects a retry base delay above the retry cap', () => {
+    expect(() =>
+      loadWorkerConfig({ ...base, RETRY_BASE_DELAY_MS: '5000', RETRY_MAX_DELAY_MS: '1000' }),
+    ).toThrow(/RETRY_BASE_DELAY_MS must not exceed RETRY_MAX_DELAY_MS/);
+    expect(
+      loadWorkerConfig({ ...base, RETRY_BASE_DELAY_MS: '1000', RETRY_MAX_DELAY_MS: '1000' })
+        .RETRY_MAX_DELAY_MS,
+    ).toBe(1000);
+  });
 });

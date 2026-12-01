@@ -150,4 +150,13 @@ function parse<T extends CommonConfig>(schema: z.ZodType<T, z.ZodTypeDef, unknow
 export const loadApiConfig = (env: Env = process.env): ApiConfig => parse(apiSchema, env);
 export const loadPublisherConfig = (env: Env = process.env): PublisherConfig =>
   parse(publisherSchema, env);
-export const loadWorkerConfig = (env: Env = process.env): WorkerConfig => parse(workerSchema, env);
+export const loadWorkerConfig = (env: Env = process.env): WorkerConfig => {
+  const config = parse(workerSchema, env);
+  // A base above the cap would silently collapse every retry delay to the cap.
+  if (config.RETRY_BASE_DELAY_MS > config.RETRY_MAX_DELAY_MS) {
+    throw new Error(
+      'Invalid configuration: RETRY_BASE_DELAY_MS must not exceed RETRY_MAX_DELAY_MS',
+    );
+  }
+  return config;
+};
