@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadApiConfig, loadWorkerConfig } from './index.js';
+import { loadApiConfig, loadPublisherConfig, loadWorkerConfig } from './index.js';
 
 const key = Buffer.alloc(32, 1).toString('base64');
 const base = { DATABASE_URL: 'postgresql://localhost/db', SIGNING_SECRET_ENCRYPTION_KEY: key };
@@ -97,5 +97,25 @@ describe('config', () => {
       loadWorkerConfig({ ...base, RETRY_BASE_DELAY_MS: '1000', RETRY_MAX_DELAY_MS: '1000' })
         .RETRY_MAX_DELAY_MS,
     ).toBe(1000);
+  });
+
+  it('loads publisher config without an encryption key and applies retention defaults', () => {
+    const config = loadPublisherConfig({ DATABASE_URL: base.DATABASE_URL });
+    expect(config.RETENTION_EVENT_DAYS).toBe(30);
+    expect(config.RETENTION_BATCH_SIZE).toBe(500);
+    expect(config.METRICS_PORT).toBeUndefined();
+  });
+
+  it('applies the shared production and transport checks to the publisher', () => {
+    const env = { DATABASE_URL: base.DATABASE_URL };
+    expect(() =>
+      loadPublisherConfig({ ...env, NODE_ENV: 'production', ALLOW_INSECURE_DESTINATIONS: '1' }),
+    ).toThrow(/cannot be enabled in production/);
+    expect(() => loadPublisherConfig({ ...env, QUEUE_TRANSPORT: 'servicebus' })).toThrow(
+      /SERVICE_BUS_NAMESPACE/,
+    );
+    expect(() => loadPublisherConfig({ ...env, RETENTION_EVENT_DAYS: '0' })).toThrow(
+      /RETENTION_EVENT_DAYS/,
+    );
   });
 });
