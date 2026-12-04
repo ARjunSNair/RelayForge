@@ -76,6 +76,7 @@ describe('config', () => {
 
   it('rejects non-positive or fractional numeric settings', () => {
     expect(() => loadApiConfig({ ...base, PORT: '0' })).toThrow(/PORT/);
+    expect(() => loadApiConfig({ ...base, PORT: '70000' })).toThrow(/PORT/);
     expect(() => loadApiConfig({ ...base, RATE_LIMIT_MAX: '1.5' })).toThrow(/RATE_LIMIT_MAX/);
     expect(() => loadWorkerConfig({ ...base, METRICS_PORT: '70000' })).toThrow(/METRICS_PORT/);
   });

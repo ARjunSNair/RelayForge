@@ -67,7 +67,7 @@ const encryptionKeys = {
 const apiSchema = z.object({
   ...commonShape,
   HOST: z.string().default('0.0.0.0'),
-  PORT: int(3000),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   ...encryptionKeys,
   MAX_EVENT_PAYLOAD_BYTES: int(256 * 1024),
   RATE_LIMIT_MAX: int(600),
