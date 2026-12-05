@@ -24,6 +24,10 @@ describe('isBlockedAddress', () => {
     '::ffff:7f00:1', // IPv4-mapped, hex (what WHATWG URL produces)
     '::ffff:a9fe:a9fe', // mapped metadata address
     '64:ff9b::a00:1', // NAT64
+    '::7f00:1', // IPv4-compatible loopback
+    '2002:7f00:1::', // 6to4 embedding 127.0.0.1
+    '2001:0:4136:e378:8000:63bf:3fff:fdd2', // Teredo
+    'fec0::1', // deprecated site-local
     '[::1]',
     'not-an-ip',
   ])('blocks %s', (address) => {
@@ -51,6 +55,10 @@ describe('checkDestinationUrl', () => {
     ['https://api.localhost/hook', 'public hostname'],
     ['https://metadata.google.internal/', 'public hostname'],
     ['https://intranet/hook', 'public hostname'],
+    ['https://localhost./hook', 'public hostname'], // trailing dot must not bypass the name check
+    ['https://db.internal/hook', 'public hostname'],
+    ['https://printer.local./hook', 'public hostname'],
+    ['https://127.0.0.1./hook', 'non-public'],
     ['https://127.0.0.1/hook', 'non-public'],
     ['https://0x7f.1/hook', 'non-public'], // hex shorthand normalised by the URL parser
     ['https://2130706433/hook', 'non-public'], // decimal form of 127.0.0.1
