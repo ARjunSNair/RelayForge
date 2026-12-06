@@ -22,6 +22,8 @@ beforeAll(async () => {
         res.writeHead(302, { location: '/ok' }).end();
       } else if (path === '/slow') {
         setTimeout(() => res.writeHead(200).end(), 1_000);
+      } else if (path === '/huge') {
+        res.writeHead(500).end('x'.repeat(256 * 1024));
       } else if (path === '/retry') {
         res.writeHead(429, { 'retry-after': '7' }).end('slow down');
       } else {
@@ -55,6 +57,11 @@ describe('WebhookHttpClient', () => {
   it('surfaces the Retry-After header', async () => {
     const result = await client.post(new URL(`${base}/retry`), {}, '{}');
     expect(result).toMatchObject({ kind: 'response', status: 429, retryAfter: '7' });
+  });
+
+  it('reports the status when the response body exceeds the drain limit', async () => {
+    const result = await client.post(new URL(`${base}/huge`), {}, '{}');
+    expect(result).toMatchObject({ kind: 'response', status: 500 });
   });
 
   it('does not follow redirects', async () => {
