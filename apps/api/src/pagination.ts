@@ -14,6 +14,20 @@ export interface Cursor {
 const CREATED_AT = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}(:?\d{2})?)$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Calendar and offset ranges the regex cannot express; Date.parse rolls Feb 31 over and accepts +99. */
+function isValidCreatedAt(value: string): boolean {
+  const m =
+    /^(\d{4})-(\d{2})-(\d{2})[ T]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-](\d{2})(?::?(\d{2}))?)$/.exec(
+      value,
+    );
+  if (!m) return false;
+  const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return false;
+  // PostgreSQL accepts UTC offsets up to +/-15:59.
+  return Number(m[4] ?? 0) <= 15 && Number(m[5] ?? 0) <= 59;
+}
+
 export function encodeCursor(cursor: Cursor): string {
   return Buffer.from(JSON.stringify([cursor.createdAt, cursor.id]), 'utf8').toString('base64url');
 }
@@ -27,6 +41,7 @@ export function decodeCursor(raw: string): Cursor {
       typeof parsed[0] === 'string' &&
       CREATED_AT.test(parsed[0]) &&
       !Number.isNaN(Date.parse(parsed[0])) &&
+      isValidCreatedAt(parsed[0]) &&
       typeof parsed[1] === 'string' &&
       UUID.test(parsed[1])
     ) {
