@@ -64,6 +64,20 @@ describe('parseRetryAfter', () => {
     expect(parseRetryAfter(undefined, NOW)).toBeNull();
     expect(parseRetryAfter('soon', NOW)).toBeNull();
     expect(parseRetryAfter('-5', NOW)).toBeNull();
+    expect(parseRetryAfter('', NOW)).toBeNull();
+  });
+
+  it('accepts only whole seconds, tolerating surrounding whitespace', () => {
+    expect(parseRetryAfter('  30 ', NOW)).toBe(30_000);
+    expect(parseRetryAfter('0', NOW)).toBe(0);
+    expect(parseRetryAfter('1.5', NOW)).toBeNull();
+    expect(parseRetryAfter('1e3', NOW)).toBeNull();
+  });
+
+  it('rejects date forms other than IMF-fixdate', () => {
+    expect(parseRetryAfter('Wed, 21 Oct 2026 12:01:00 +0000', NOW)).toBeNull();
+    expect(parseRetryAfter('2026-10-21T12:01:00Z', NOW)).toBeNull();
+    expect(parseRetryAfter('Wed, 21 Oct 2026 12:01:00 GMT', NOW)).toBe(60_000);
   });
 });
 
