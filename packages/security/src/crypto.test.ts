@@ -212,6 +212,11 @@ describe('fingerprint', () => {
     expect(fingerprint({ a: 1, b: undefined })).toBe(fingerprint({ a: 1 }));
   });
 
+  it('serialises undefined array elements as null, like JSON.stringify', () => {
+    expect(canonicalJson([undefined, 1])).toBe('[null,1]');
+    expect(fingerprint([undefined])).not.toBe(fingerprint([]));
+  });
+
   it('serialises scalars and empty containers', () => {
     expect(canonicalJson(null)).toBe('null');
     expect(canonicalJson('x"y')).toBe('"x\\"y"');
