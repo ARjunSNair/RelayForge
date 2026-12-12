@@ -39,7 +39,7 @@ Status against the design document's milestones (§15).
   deliveries, attempts and outbox rows. It also deletes published outbox rows, old dead-lettered local
   queue messages and expired rate-limit counters, all in bounded batches. Audit events are kept.
 
-Verified locally: 253 unit and 75 integration tests against PostgreSQL 16. A smoke run of the compiled services
+Verified locally: 255 unit and 75 integration tests against PostgreSQL 16. A smoke run of the compiled services
 upgraded an iteration-1 database (endpoint secret sealed without a key id), then delivered to it with a valid signature,
 kept the caller's trace id end to end, and served protected metrics from all three services.
 

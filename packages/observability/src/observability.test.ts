@@ -33,6 +33,18 @@ describe('trace context', () => {
     expect(parseTraceparent(`00-4bf92f3577b34da6a3ce929d0e0e4736-${'0'.repeat(16)}-01`)).toBeNull();
   });
 
+  it('tolerates surrounding whitespace and upper-case hex, emitting lower-case ids', () => {
+    const ctx = parseTraceparent(`  ${header.toUpperCase()}\t`);
+    expect(ctx && formatTraceparent(ctx)).toBe(header);
+    expect(parseTraceparent(null)).toBeNull();
+    expect(parseTraceparent('')).toBeNull();
+  });
+
+  it('keeps an unsampled flag on child spans', () => {
+    const parent = parseTraceparent(header.replace(/-01$/, '-00'))!;
+    expect(startSpan(parent).flags).toBe('00');
+  });
+
   it('starts child spans in the parent trace, or a new trace', () => {
     const parent = parseTraceparent(header)!;
     const child = startSpan(parent);
