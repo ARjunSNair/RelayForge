@@ -57,4 +57,26 @@ describe('OutboxRelay', () => {
     expect(params[3]).toBeGreaterThanOrEqual(0);
     expect(params[3]).toBeLessThanOrEqual(200);
   });
+
+  it('reports the backlog with the oldest age rounded to whole seconds', async () => {
+    const query = vi.fn().mockResolvedValue({ rows: [{ pending: 4, oldest: 12.6 }] });
+    const backlogRelay = new OutboxRelay(
+      { query } as unknown as Pool,
+      { send: vi.fn(), close: vi.fn() },
+      logger,
+      opts,
+    );
+    expect(await backlogRelay.backlog()).toEqual({ pending: 4, oldestAgeSeconds: 13 });
+  });
+
+  it('reports a zero backlog when nothing is pending', async () => {
+    const query = vi.fn().mockResolvedValue({ rows: [{ pending: 0, oldest: null }] });
+    const relay = new OutboxRelay(
+      { query } as unknown as Pool,
+      { send: vi.fn(), close: vi.fn() },
+      logger,
+      opts,
+    );
+    expect(await relay.backlog()).toEqual({ pending: 0, oldestAgeSeconds: 0 });
+  });
 });
