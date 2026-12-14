@@ -110,6 +110,17 @@ describe('decideNext', () => {
     expect(next).toEqual({ status: 'retry_scheduled', nextAttemptAt: new Date(NOW + 600_000) });
   });
 
+  it('uses the jittered backoff when it exceeds a shorter Retry-After', () => {
+    const next = decideNext(classify(response(429, '1'), NOW), ctx(3), settings, () => 0.5);
+    expect(next).toEqual({ status: 'retry_scheduled', nextAttemptAt: new Date(NOW + 2_000) });
+  });
+
+  it('still retries when the next attempt lands exactly on the event age limit', () => {
+    // random 0 => zero delay, so the attempt is due at NOW, which is the last allowed instant.
+    const next = decideNext(retryable, ctx(1, 24 * 3_600_000), settings, () => 0);
+    expect(next).toEqual({ status: 'retry_scheduled', nextAttemptAt: new Date(NOW) });
+  });
+
   it('dead-letters when attempts are exhausted', () => {
     expect(decideNext(retryable, ctx(5), settings)).toEqual({
       status: 'dead_lettered',
