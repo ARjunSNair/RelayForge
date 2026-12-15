@@ -57,6 +57,24 @@ describe('config', () => {
     );
   });
 
+  it('rejects previous keys that reuse the primary or another previous key id', () => {
+    const other = Buffer.alloc(32, 2).toString('base64');
+    const third = Buffer.alloc(32, 3).toString('base64');
+    expect(() => loadApiConfig({ ...base, SIGNING_SECRET_PREVIOUS_KEYS: `k1:${other}` })).toThrow(
+      /must not reuse an encryption key id/,
+    );
+    expect(() =>
+      loadWorkerConfig({
+        ...base,
+        SIGNING_SECRET_PREVIOUS_KEYS: `k0:${other}, k0:${third}`,
+      }),
+    ).toThrow(/must not reuse an encryption key id/);
+    expect(
+      loadWorkerConfig({ ...base, SIGNING_SECRET_PREVIOUS_KEYS: `k0:${other},k9:${third}` })
+        .SIGNING_SECRET_PREVIOUS_KEYS,
+    ).toBeDefined();
+  });
+
   it('treats empty optional settings as unset', () => {
     const config = loadWorkerConfig({ ...base, METRICS_TOKEN: '', METRICS_PORT: '' });
     expect(config.METRICS_TOKEN).toBeUndefined();

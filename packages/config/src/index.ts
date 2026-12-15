@@ -147,11 +147,34 @@ function parse<T extends CommonConfig>(schema: z.ZodType<T, z.ZodTypeDef, unknow
   return config;
 }
 
-export const loadApiConfig = (env: Env = process.env): ApiConfig => parse(apiSchema, env);
+/** A previous key reusing the primary id (or another previous id) would fail keyring construction at startup. */
+function assertDistinctKeyIds(config: {
+  SIGNING_SECRET_ENCRYPTION_KEY_ID: string;
+  SIGNING_SECRET_PREVIOUS_KEYS?: string | undefined;
+}): void {
+  const previous = config.SIGNING_SECRET_PREVIOUS_KEYS?.trim();
+  if (!previous) return;
+  const ids = [
+    config.SIGNING_SECRET_ENCRYPTION_KEY_ID,
+    ...previous.split(',').map((entry) => entry.trim().split(':')[0]),
+  ];
+  if (new Set(ids).size !== ids.length) {
+    throw new Error(
+      'Invalid configuration: SIGNING_SECRET_PREVIOUS_KEYS must not reuse an encryption key id',
+    );
+  }
+}
+
+export const loadApiConfig = (env: Env = process.env): ApiConfig => {
+  const config = parse(apiSchema, env);
+  assertDistinctKeyIds(config);
+  return config;
+};
 export const loadPublisherConfig = (env: Env = process.env): PublisherConfig =>
   parse(publisherSchema, env);
 export const loadWorkerConfig = (env: Env = process.env): WorkerConfig => {
   const config = parse(workerSchema, env);
+  assertDistinctKeyIds(config);
   // A base above the cap would silently collapse every retry delay to the cap.
   if (config.RETRY_BASE_DELAY_MS > config.RETRY_MAX_DELAY_MS) {
     throw new Error(
