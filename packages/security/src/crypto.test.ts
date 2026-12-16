@@ -19,6 +19,21 @@ describe('API keys', () => {
     expect(isWellFormedApiKey('rf_live_short')).toBe(false);
     expect(isWellFormedApiKey(`sk_live_${'a'.repeat(43)}`)).toBe(false);
   });
+
+  it('rejects keys with the wrong length, an unknown mode or surrounding whitespace', () => {
+    const { key } = generateApiKey('live');
+    expect(isWellFormedApiKey(`${key}a`)).toBe(false);
+    expect(isWellFormedApiKey(key.slice(0, -1))).toBe(false);
+    expect(isWellFormedApiKey(` ${key}`)).toBe(false);
+    expect(isWellFormedApiKey(`${key}\n`)).toBe(false);
+    expect(isWellFormedApiKey(`rf_dev_${'a'.repeat(43)}`)).toBe(false);
+  });
+
+  it('defaults to a live key and exposes a 16-character display prefix', () => {
+    const { key, prefix } = generateApiKey();
+    expect(key).toMatch(/^rf_live_/);
+    expect(prefix).toBe(key.slice(0, 16));
+  });
 });
 
 describe('SecretKeyring', () => {
@@ -168,6 +183,41 @@ describe('webhook signatures', () => {
     };
     expect(verifySignature({ ...input, toleranceSeconds: 30 }).ok).toBe(false);
     expect(verifySignature({ ...input, toleranceSeconds: 60 }).ok).toBe(true);
+  });
+
+  it('accepts a timestamp exactly at the tolerance boundary in both directions', () => {
+    const input = {
+      secret,
+      rawBody: body,
+      signatureHeader: signPayload(secret, ts, body),
+      timestampHeader: String(ts),
+    };
+    expect(verifySignature({ ...input, now: ts + 300 }).ok).toBe(true);
+    expect(verifySignature({ ...input, now: ts - 300 }).ok).toBe(true);
+  });
+
+  it('rejects a signature made with a different secret', () => {
+    expect(
+      verifySignature({
+        secret,
+        rawBody: body,
+        signatureHeader: signPayload(generateSigningSecret(), ts, body),
+        timestampHeader: String(ts),
+        now: ts,
+      }),
+    ).toEqual({ ok: false, reason: 'SIGNATURE_MISMATCH' });
+  });
+
+  it('rejects a millisecond timestamp as malformed rather than out of tolerance', () => {
+    expect(
+      verifySignature({
+        secret,
+        rawBody: body,
+        signatureHeader: signPayload(secret, ts, body),
+        timestampHeader: String(ts * 1000),
+        now: ts,
+      }),
+    ).toEqual({ ok: false, reason: 'MALFORMED_HEADER' });
   });
 
   it('rejects a non-numeric timestamp header as malformed', () => {
