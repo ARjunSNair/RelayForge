@@ -124,6 +124,25 @@ describe('startMetricsServer', () => {
     expect(ok.headers.get('content-type')).toBe(registry.contentType);
   });
 
+  it('answers 500 without crashing when a scrape-time gauge read fails, then recovers', async () => {
+    let failing = true;
+    scrapeGauge('test_failing_gauge', 'test gauge', async () => {
+      if (failing) throw new Error('database unavailable');
+      return 3;
+    });
+    try {
+      const base = await start('s3cret');
+      const headers = { authorization: 'Bearer s3cret' };
+      expect((await fetch(`${base}/metrics`, { headers })).status).toBe(500);
+      failing = false;
+      const res = await fetch(`${base}/metrics`, { headers });
+      expect(res.status).toBe(200);
+      expect(await res.text()).toContain('test_failing_gauge 3');
+    } finally {
+      registry.removeSingleMetric('test_failing_gauge');
+    }
+  });
+
   it('hides /metrics entirely when no token is configured, and 404s other paths', async () => {
     const base = await start(undefined);
     expect((await fetch(`${base}/metrics`)).status).toBe(404);
