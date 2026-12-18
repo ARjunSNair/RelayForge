@@ -13,6 +13,11 @@ function build() {
   app.setSerializerCompiler(serializerCompiler);
   registerErrorHandling(app);
   app.post('/echo', { schema: { body: z.object({ name: z.string() }) } }, async () => ({}));
+  app.get(
+    '/search',
+    { schema: { querystring: z.object({ limit: z.coerce.number().int() }) } },
+    async () => ({}),
+  );
   app.get('/app-error', async () => {
     throw new AppError('NOT_FOUND', 'No such thing');
   });
@@ -51,6 +56,24 @@ describe('error envelope', () => {
     });
     expect(res.statusCode).toBe(400);
     expect(res.json().error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('names the querystring field in validation messages', async () => {
+    const res = await build().inject({ method: 'GET', url: '/search?limit=1.5' });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error.message).toMatch(/^querystring\/limit: /);
+  });
+
+  it('answers an empty JSON body with a generic 400 envelope', async () => {
+    const res = await build().inject({
+      method: 'POST',
+      url: '/echo',
+      headers: { 'content-type': 'application/json' },
+      payload: '',
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error.code).toBe('VALIDATION_ERROR');
+    expect(res.json().error.message).toBe('Malformed request');
   });
 
   it('rejects oversized bodies with 413', async () => {
