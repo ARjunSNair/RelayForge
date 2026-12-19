@@ -16,7 +16,7 @@ function jsonDepth(value: unknown, depth = 0): number {
   return max;
 }
 
-const PublishBody = z
+export const PublishBody = z
   .object({
     type: z
       .string()
