@@ -118,6 +118,15 @@ describe('config', () => {
     ).toBe(1000);
   });
 
+  it('requires a metrics token of at least 16 characters and a valid enum for the rate limit store', () => {
+    expect(() => loadApiConfig({ ...base, METRICS_TOKEN: 'too-short' })).toThrow(/METRICS_TOKEN/);
+    expect(loadApiConfig({ ...base, METRICS_TOKEN: 'x'.repeat(16) }).METRICS_TOKEN).toBe(
+      'x'.repeat(16),
+    );
+    expect(loadApiConfig(base).RATE_LIMIT_STORE).toBe('postgres');
+    expect(() => loadApiConfig({ ...base, RATE_LIMIT_STORE: 'redis' })).toThrow(/RATE_LIMIT_STORE/);
+  });
+
   it('loads publisher config without an encryption key and applies retention defaults', () => {
     const config = loadPublisherConfig({ DATABASE_URL: base.DATABASE_URL });
     expect(config.RETENTION_EVENT_DAYS).toBe(30);
