@@ -32,4 +32,22 @@ describe('PublishBody', () => {
     expect(PublishBody.safeParse({ type: 'x', data: {}, extra: 1 }).success).toBe(false);
     expect(PublishBody.safeParse({ type: 'x', data: {}, endpointIds: [] }).success).toBe(false);
   });
+
+  it('limits endpointIds to 20 UUIDs and rejects non-UUID values', () => {
+    const ids = (n: number) =>
+      Array.from({ length: n }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`);
+    expect(PublishBody.safeParse({ type: 'x', data: {}, endpointIds: ids(20) }).success).toBe(true);
+    expect(PublishBody.safeParse({ type: 'x', data: {}, endpointIds: ids(21) }).success).toBe(
+      false,
+    );
+    expect(PublishBody.safeParse({ type: 'x', data: {}, endpointIds: ['nope'] }).success).toBe(
+      false,
+    );
+  });
+
+  it('requires data to be a JSON object, not an array or scalar', () => {
+    for (const data of [[], 'text', 1, null]) {
+      expect(PublishBody.safeParse({ type: 'x', data }).success, JSON.stringify(data)).toBe(false);
+    }
+  });
 });
