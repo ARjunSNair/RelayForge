@@ -72,6 +72,21 @@ describe('checkDestinationUrl', () => {
     if (!result.ok) expect(result.reason).toContain(reason);
   });
 
+  it('rejects a hostname longer than 253 characters, even when insecure destinations are enabled', () => {
+    const url = `https://${'a'.repeat(60)}.${'b'.repeat(60)}.${'c'.repeat(60)}.${'d'.repeat(60)}.${'e'.repeat(20)}.com/hook`;
+    for (const allowInsecure of [false, true]) {
+      const result = checkDestinationUrl(url, { allowInsecure });
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.reason).toBe('URL host is invalid');
+    }
+  });
+
+  it('accepts public IP literals and trailing-dot hostnames', () => {
+    expect(checkDestinationUrl('https://93.184.216.34/hook').ok).toBe(true);
+    expect(checkDestinationUrl('https://[2606:4700:4700::1111]/hook').ok).toBe(true);
+    expect(checkDestinationUrl('https://hooks.example.com./hook').ok).toBe(true);
+  });
+
   it('allows http and private hosts only when insecure destinations are enabled', () => {
     expect(checkDestinationUrl('http://127.0.0.1:9090/hooks', { allowInsecure: true }).ok).toBe(
       true,
